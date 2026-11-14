@@ -13,6 +13,11 @@ pub struct SteelSeriesEngineDevice {
 }
 
 impl Device for SteelSeriesEngineDevice {
+    type SettingsType
+        = SteelSeriesEngineDeviceSettings
+    where
+        Self: Sized;
+
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
         let settings = SteelSeriesEngineDeviceSettings::from_lua(settings, lua)?;
         let screen_size = settings.screen_size;
@@ -54,8 +59,6 @@ pub struct SteelSeriesEngineDeviceSettings {
 }
 
 impl Settings for SteelSeriesEngineDeviceSettings {
-    type DeviceType = SteelSeriesEngineDevice;
-
     fn name(&self) -> String {
         self.name.clone()
     }

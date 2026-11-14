@@ -4,6 +4,10 @@ pub use crate::renderer::buffer::Buffer;
 pub use crate::script_handler::script_data_types::{MemoryLayout, Size};
 
 pub trait Device {
+    type SettingsType: Settings
+    where
+        Self: Sized;
+
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self>
     where
         Self: Sized;
@@ -18,7 +22,5 @@ pub trait Device {
 }
 
 pub trait Settings: FromLua {
-    type DeviceType: Device;
-
     fn name(&self) -> String;
 }

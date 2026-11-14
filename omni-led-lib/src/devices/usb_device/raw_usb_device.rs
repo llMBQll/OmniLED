@@ -32,6 +32,11 @@ impl RawUsbDevice {
 }
 
 impl Device for RawUsbDevice {
+    type SettingsType
+        = RawUsbDeviceSettings
+    where
+        Self: Sized;
+
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
         let settings = RawUsbDeviceSettings::from_lua(settings, lua)?;
 
@@ -139,8 +144,6 @@ pub struct RawUsbDeviceSettings {
 }
 
 impl Settings for RawUsbDeviceSettings {
-    type DeviceType = RawUsbDevice;
-
     fn name(&self) -> String {
         self.name.clone()
     }

@@ -11,6 +11,11 @@ pub struct Emulator {
 }
 
 impl Device for Emulator {
+    type SettingsType
+        = EmulatorSettings
+    where
+        Self: Sized;
+
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
         let settings = EmulatorSettings::from_lua(settings, lua)?;
         Ok(Self {
@@ -45,8 +50,6 @@ pub struct EmulatorSettings {
 }
 
 impl DeviceSettings for EmulatorSettings {
-    type DeviceType = Emulator;
-
     fn name(&self) -> String {
         self.name.clone()
     }

@@ -1,6 +1,6 @@
 use convert_case::{Case, Casing};
 use log::{debug, error, log_enabled};
-use mlua::{Function, Lua, UserData, Value};
+use mlua::{FromLua, Function, Lua, UserData, Value};
 use omni_led_derive::LuaName;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
@@ -11,11 +11,11 @@ use crate::common::user_data::{UserDataRef, set_unique_user_data};
 use crate::constants::config::{ConfigType, load_config};
 use crate::constants::constants::Constants;
 use crate::devices::device::{Device, Settings as DeviceSettings};
-use crate::devices::emulator::emulator::EmulatorSettings;
-use crate::devices::steelseries_engine::steelseries_engine_device::SteelSeriesEngineDeviceSettings;
+use crate::devices::emulator::emulator::Emulator;
+use crate::devices::steelseries_engine::steelseries_engine_device::SteelSeriesEngineDevice;
 use crate::devices::usb_device;
-use crate::devices::usb_device::hid_device::HidDeviceSettings;
-use crate::devices::usb_device::raw_usb_device::RawUsbDeviceSettings;
+use crate::devices::usb_device::hid_device::HidDevice;
+use crate::devices::usb_device::raw_usb_device::RawUsbDevice;
 use crate::logging::logger::Log;
 use crate::sandbox_value;
 use crate::settings::settings::Settings;
@@ -95,10 +95,10 @@ impl Devices {
         );
 
         let loaders = [
-            Self::create_loader::<EmulatorSettings>(lua),
-            Self::create_loader::<HidDeviceSettings>(lua),
-            Self::create_loader::<RawUsbDeviceSettings>(lua),
-            Self::create_loader::<SteelSeriesEngineDeviceSettings>(lua),
+            Self::create_loader::<Emulator>(lua),
+            Self::create_loader::<HidDevice>(lua),
+            Self::create_loader::<RawUsbDevice>(lua),
+            Self::create_loader::<SteelSeriesEngineDevice>(lua),
         ];
 
         for (name, constructor, loader) in loaders {
@@ -114,14 +114,14 @@ impl Devices {
         type_name.split("::").last().unwrap().to_string()
     }
 
-    fn create_loader<S: DeviceSettings + 'static>(lua: &Lua) -> (String, Constructor, Function) {
-        type DeviceType<S> = <S as DeviceSettings>::DeviceType;
+    fn create_loader<D: Device + 'static>(lua: &Lua) -> (String, Constructor, Function) {
+        type SettingsType<D> = <D as Device>::SettingsType;
 
         let constructor: Constructor = |lua, settings| {
-            let mut device = Box::new(<DeviceType<S>>::init(lua, settings)?);
+            let mut device = Box::new(D::init(lua, settings)?);
 
             if log_enabled!(log::Level::Debug) {
-                let type_name = Self::get_type_name::<DeviceType<S>>().to_case(Case::Snake);
+                let type_name = Self::get_type_name::<D>().to_case(Case::Snake);
                 let device_name = device.name(lua).unwrap();
                 debug!("Loaded {} '{}'", type_name, device_name);
             }
@@ -129,11 +129,11 @@ impl Devices {
             Ok(device)
         };
 
-        let type_name = Self::get_type_name::<DeviceType<S>>().to_case(Case::Snake);
+        let type_name = Self::get_type_name::<D>().to_case(Case::Snake);
         let function_name = type_name.clone();
         let loader = lua
             .create_function(move |lua, settings: Value| {
-                let settings_obj = S::from_lua(settings.clone(), lua)?;
+                let settings_obj = <SettingsType<D>>::from_lua(settings.clone(), lua)?;
                 let device_name = settings_obj.name();
                 let function_name = function_name.clone();
 

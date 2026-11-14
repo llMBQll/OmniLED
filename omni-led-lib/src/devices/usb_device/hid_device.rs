@@ -19,6 +19,11 @@ impl HidDevice {
 }
 
 impl Device for HidDevice {
+    type SettingsType
+        = HidDeviceSettings
+    where
+        Self: Sized;
+
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
         let settings = HidDeviceSettings::from_lua(settings, lua)?;
 
@@ -90,8 +95,6 @@ pub struct HidDeviceSettings {
 }
 
 impl Settings for HidDeviceSettings {
-    type DeviceType = HidDevice;
-
     fn name(&self) -> String {
         self.name.clone()
     }
