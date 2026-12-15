@@ -1,35 +1,41 @@
-# Windows CPU temperature plugin prototype
+# Cpu Temp
 
-The C++ DLL implements the OmniLED C plugin entry point. It loads a .NET 8 sensor reader that uses
-LibreHardwareMonitor 0.9.6. The reader samples an AMD Ryzen 7 5800X3D every two seconds and prefers
-`Core (Tctl/Tdie)`, with `Core (Tdie)` as a fallback.
+Cpu Temp plugin provides CPU temperature information on Windows OS.
 
-## Build on Windows x64
+## Running
 
-Install the .NET 8 x64 SDK and Visual Studio 2022 Build Tools with **Desktop development with C++**
-and a Windows SDK. Run these commands from this plugin directory:
-
-```powershell
-dotnet publish managed/CpuTempReader.csproj -c Release --no-self-contained -o dist -p:RestoreLockedMode=true
-.\build-native.cmd
+```shell
+cpu-temp [--interval <TIME_STRING>] [--temperature-unit <UNIT>]
 ```
 
-The native DLL is `dist/cpu_temp.dll`. Keep its managed companion, runtime configuration, and dependencies in the same
-directory. The target machine requires the .NET 8 x64 runtime and PawnIO. On the tested machine, PawnIO granted sensor
-access when OmniLED ran as administrator.
+> [!IMPORTANT]
+> This plugin requires .NET 10 runtime and [PawnIO kernel driver](https://pawnio.eu/) to be installed.
+> OmniLED must be run as administrator to successfully read CPU temps.
 
-## Try it with OmniLED
+> [!CAUTION]
+> This plugin requires OmniLED to be run as administrator because it uses [PawnIO kernel driver](https://pawnio.eu/)
+> to read the CPU temperatures.  
+> This can be risky as it allows OmniLED to load any (potentially malicious) .dll via `config/plugins.lua` with
+> full administrator rights.  
+> Use at your own risk until a proper solution is available.
 
-Copy the contents of `dist` into `OmniLED/plugins/cpu_temp` next to the user configuration directory, then append this
-registration to `plugins.lua` and restart OmniLED:
+Plugin expects following arguments
 
-```lua
-load_plugin {
-    path = PLATFORM.ConfigDir .. '/../plugins/cpu_temp/cpu_temp.dll',
-    args = {},
-}
-```
+- Optional:
+  - `i`/`interval` - update interval  
+    Default: `2sec`.
+  - `t`/`temperature-unit` - temperature unit ("C" | "Celsius" | "F" | "Fahrenheit")  
+    Default: `Celsius`
 
-In a layout, use `CPU_TEMP and CPU_TEMP.Celsius` and include `CPU_TEMP` in its `run_on` list. The value is a number
-in degrees Celsius or `nil` when unavailable. The existing `SYSTEM` data remains available for utilization and
-other metrics.
+## Available information
+
+This plugin uses [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/master/LibreHardwareMonitorLib) to read system
+information.
+
+## Cpu Temp Events
+
+Cpu temp plugin sends the following event with the frequency set by interval option.
+
+`CPU_TEMP`: table
+
+- `temperature`: float | none,

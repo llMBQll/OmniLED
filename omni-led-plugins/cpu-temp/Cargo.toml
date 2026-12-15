@@ -1,0 +1,25 @@
+[package]
+name = "cpu-temp"
+version = "0.12.0"
+authors = ["Michał Bałabanow <m.balabanow@gmail.com>"]
+license = "GPL-3.0-only"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+humantime = "2.3"
+log = { version = "0.4", features = ["std"] }
+omni-led-api = { path = "../../omni-led-api" }
+omni-led-derive = { path = "../../omni-led-derive", features = [
+    "plugin-entry",
+] }
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+netcorehost = { version = "0.23", default-features = false, features = [
+    "nethost-download",
+    "net10_0",
+] }

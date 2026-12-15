@@ -22,6 +22,11 @@ load_plugin {
 }
 
 load_plugin {
+    path = get_default_plugin_path('cpu_temp'),
+    args = { '--interval', '2sec' },
+}
+
+load_plugin {
     path = get_default_plugin_path('weather'),
     args = {
         '--interval', '10min',
