@@ -71,17 +71,8 @@ impl Plugin {
 #[macro_export]
 macro_rules! new_plugin {
     ($api:ident) => {{
-        let crate_name = env!("CARGO_PKG_NAME");
-        let plugin_name: String = crate_name
-            .chars()
-            .map(|c| {
-                if c == '-' {
-                    '_'
-                } else {
-                    c.to_ascii_uppercase()
-                }
-            })
-            .collect();
+        let crate_name = module_path!();
+        let plugin_name: String = crate_name.to_ascii_uppercase();
         omni_led_api::plugin::Plugin::new($api, plugin_name, crate_name)
     }};
 }
