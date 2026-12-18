@@ -7,11 +7,11 @@ members = [
     "omni-led-lib",
     "omni-led-plugins/audio",
     "omni-led-plugins/clock",
-    "omni-led-plugins/cpu-temp",
     "omni-led-plugins/images",
     "omni-led-plugins/media",
     "omni-led-plugins/system",
     "omni-led-plugins/weather",
+    "omni-led-sensors",
 ]
 
 resolver = "2"

@@ -17,9 +17,7 @@ public static class Reader
             {
                 computer = new Computer { IsCpuEnabled = true };
                 computer.Open();
-                cpu = Array.Find(computer.Hardware.ToArray(), hardware =>
-                    hardware.HardwareType == HardwareType.Cpu &&
-                    hardware.Name.Contains("Ryzen 7 5800X3D", StringComparison.OrdinalIgnoreCase));
+                cpu = Array.Find(computer.Hardware.ToArray(), hardware => hardware.HardwareType == HardwareType.Cpu);
             }
 
             cpu?.Update();

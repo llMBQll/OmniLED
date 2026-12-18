@@ -1,7 +1,7 @@
-use std::{env, path::PathBuf, process::Command};
-
 #[cfg(target_os = "windows")]
 fn main() {
+    use std::{env, path::PathBuf, process::Command};
+
     println!("cargo:rerun-if-changed=managed/CpuTempReader.csproj");
     println!("cargo:rerun-if-changed=managed/Reader.cs");
     println!("cargo:rerun-if-changed=managed/packages.lock.json");

@@ -53,3 +53,22 @@ fn map_core_type(r#type: CoreType) -> &'static str {
         CoreType::Standard => "Standard",
     }
 }
+
+#[cfg(target_os = "windows")]
+pub mod cpu_temp {
+    use std::{fs::OpenOptions, io::Read};
+
+    pub fn read_values() -> std::io::Result<()> {
+        let mut pipe = OpenOptions::new()
+            .read(true)
+            .open(r"\\.\pipe\omni-led-sensors")?;
+        let mut buffer = [0u8; 4];
+
+        loop {
+            pipe.read_exact(&mut buffer)?;
+
+            let res = f32::from_le_bytes(buffer);
+            println!("Received: {res}");
+        }
+    }
+}
