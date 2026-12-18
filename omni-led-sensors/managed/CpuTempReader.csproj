@@ -10,4 +10,8 @@
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
   </ItemGroup>
+  <Target Name="ListRuntimeFiles" AfterTargets="Publish">
+    <WriteLinesToFile File="$(PublishDir)/runtime-dependencies.txt"
+                      Lines="@(ResolvedFileToPublish->'%(RelativePath)')" Overwrite="true" />
+  </Target>
 </Project>

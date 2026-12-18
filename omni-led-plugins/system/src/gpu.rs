@@ -22,7 +22,7 @@ pub fn read_data(smi: &AllSmi, temperature_unit: TemperatureUnit) -> Vec<Data> {
         .map(|data| Data {
             name: data.name,
             utilization: data.utilization,
-            temperature: convert(data.temperature, temperature_unit),
+            temperature: convert(f64::from(data.temperature), temperature_unit),
             power_consumption: data.power_consumption,
             frequency: data.frequency,
             used_memory: data.used_memory,

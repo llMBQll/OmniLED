@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Installs omni-led-sensors as a demand-start Windows service running as LocalSystem.
+  A service trigger starts it when a client opens \\.\pipe\@PIPE_NAME@.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Directory Id="SensorsDir" Name="sensors" />
+    </DirectoryRef>
+  </Fragment>
+
+  <Fragment>
+    <DirectoryRef Id="SensorsDir">
+      <Component Id="OmniLedSensorsService" Guid="7A3C5B0E-4D2F-4E8A-9C61-2B8F0D1E6A47" Win64="yes">
+        <File Id="SensorsExe" Source="$(sys.SOURCEFILEDIR)omni-led-sensors.exe" KeyPath="yes" />
+        @RUNTIME_DEPENDENCIES@
+
+        <ServiceInstall Id="OmniLedSensorsSvc"
+                        Name="OmniLedSensors"
+                        DisplayName="OmniLED Sensors"
+                        Description="Reads hardware sensors (CPU temperature) for OmniLED. Started on demand."
+                        Type="ownProcess"
+                        Start="demand"
+                        ErrorControl="normal"
+                        Account="LocalSystem"
+                        Vital="yes" />
+
+        <ServiceControl Id="OmniLedSensorsCtl"
+                        Name="OmniLedSensors"
+                        Stop="both"
+                        Remove="uninstall"
+                        Wait="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <CustomAction Id="SetSensorsPipeTrigger"
+                  Directory="SensorsDir"
+                  ExeCommand="&quot;[SystemFolder]sc.exe&quot; triggerinfo OmniLedSensors start/namedpipe/@PIPE_NAME@"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <InstallExecuteSequence>
+      <Custom Action="SetSensorsPipeTrigger" After="InstallServices">NOT REMOVE~="ALL"</Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

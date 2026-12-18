@@ -48,3 +48,7 @@ libs = [ "libayatana-appindicator3.so.1" ]
 
 [macos]
 background_app = true
+
+[wix]
+fragment_paths = ["target/release/sensors-service.wxs"]
+component_refs = ["OmniLedSensorsService"]
