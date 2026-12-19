@@ -11,6 +11,7 @@ members = [
     "omni-led-plugins/media",
     "omni-led-plugins/system",
     "omni-led-plugins/weather",
+    "omni-led-sensors",
 ]
 
 resolver = "2"

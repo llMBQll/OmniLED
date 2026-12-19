@@ -19,6 +19,12 @@ pub fn omni_led_run(plugin: Plugin, args: Vec<&str>) {
 
     let temperature_unit: TemperatureUnit = options.temperature_unit.into();
 
+    #[cfg(target_os = "windows")]
+    std::thread::spawn(|| {
+        use crate::cpu::cpu_temp;
+        cpu_temp::read_values().unwrap();
+    });
+
     let smi = AllSmi::new().unwrap();
     loop {
         let begin = Instant::now();

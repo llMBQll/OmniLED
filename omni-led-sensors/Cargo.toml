@@ -1,0 +1,22 @@
+[package]
+name = "omni-led-sensors"
+version = "0.12.0"
+authors = ["Michał Bałabanow <m.balabanow@gmail.com>"]
+license = "GPL-3.0-only"
+edition = "2024"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+netcorehost = { version = "0.23", default-features = false, features = [
+    "nethost-download",
+    "net10_0",
+] }
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+] }
+windows-services = "0.101"
