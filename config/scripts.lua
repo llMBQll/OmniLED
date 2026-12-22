@@ -167,10 +167,11 @@ local function system()
     local cpu = SYSTEM.Cpus[1]
     local gpu = SYSTEM.Gpus[1]
     local mem = SYSTEM.Memory
+    local cpu_temperature = cpu.Temperature and math.round(cpu.Temperature) or '--'
     return {
         widgets = {
             Widget.Text {
-                text = string.format('CPU: %.1f%% %d°%s', cpu.Utilization, math.round(cpu.Temperature or 0), SYSTEM.TemperatureUnit),
+                text = string.format('CPU: %.1f%% %s°%s', cpu.Utilization, cpu_temperature, SYSTEM.TemperatureUnit),
                 font_size = 13,
                 position = { x = 0, y = 0 },
                 size = { width = SCREEN.Width, height = math.floor(SCREEN.Height / 3) },
