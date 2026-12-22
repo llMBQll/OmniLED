@@ -409,7 +409,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "audio"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "libpulse-binding",
  "log",
@@ -963,7 +963,7 @@ checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
 name = "clock"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "chrono",
  "omni-led-api",
@@ -2627,7 +2627,7 @@ dependencies = [
 
 [[package]]
 name = "images"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "clap",
  "image",
@@ -3203,7 +3203,7 @@ dependencies = [
 
 [[package]]
 name = "media"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "clap",
  "futures-util",
@@ -4129,7 +4129,7 @@ dependencies = [
 
 [[package]]
 name = "omni-led"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "clap",
  "log",
@@ -4140,7 +4140,7 @@ dependencies = [
 
 [[package]]
 name = "omni-led-api"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "bindgen",
  "ciborium",
@@ -4151,7 +4151,7 @@ dependencies = [
 
 [[package]]
 name = "omni-led-derive"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "mlua",
  "omni-led-derive-impl",
@@ -4160,7 +4160,7 @@ dependencies = [
 
 [[package]]
 name = "omni-led-derive-impl"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "convert_case 0.12.0",
  "mlua",
@@ -4172,7 +4172,7 @@ dependencies = [
 
 [[package]]
 name = "omni-led-lib"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "ciborium",
  "convert_case 0.12.0",
@@ -4211,7 +4211,7 @@ dependencies = [
 
 [[package]]
 name = "omni-led-sensors"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "netcorehost",
  "windows 0.101.0",
@@ -5552,7 +5552,7 @@ dependencies = [
 
 [[package]]
 name = "system"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "all-smi",
  "clap",
@@ -6439,7 +6439,7 @@ dependencies = [
 
 [[package]]
 name = "weather"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "chrono",
  "clap",
