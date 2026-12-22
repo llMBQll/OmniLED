@@ -8,6 +8,9 @@ use omni_led_derive::plugin_entry;
 use serde::Serialize;
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "windows")]
+use std::sync::{Arc, Mutex};
+
 mod cpu;
 mod gpu;
 mod mem;
@@ -19,12 +22,27 @@ pub fn omni_led_run(plugin: Plugin, args: Vec<&str>) {
 
     let temperature_unit: TemperatureUnit = options.temperature_unit.into();
 
+    #[cfg(target_os = "windows")]
+    let cpu_temp = Arc::new(Mutex::new(Option::<(Instant, f64)>::None));
+    #[cfg(target_os = "windows")]
+    let _reader = cpu::Reader::start(Arc::clone(&cpu_temp));
+
     let smi = AllSmi::new().unwrap();
     loop {
         let begin = Instant::now();
 
+        #[cfg(target_os = "windows")]
+        let sensor_temperature = cpu_temp
+            .lock()
+            .unwrap()
+            .filter(|(at, _)| at.elapsed() < Duration::from_secs(3))
+            .map(|(_, temperature)| temperature);
+
+        #[cfg(not(target_os = "windows"))]
+        let sensor_temperature = None;
+
         let data = SystemData {
-            cpus: cpu::read_data(&smi, temperature_unit),
+            cpus: cpu::read_data(&smi, temperature_unit, sensor_temperature),
             gpus: gpu::read_data(&smi, temperature_unit),
             memory: mem::read_data(&smi),
             temperature_unit: temperature_unit.unit(),

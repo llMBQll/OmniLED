@@ -18,3 +18,7 @@ omni-led-derive = { path = "../../omni-led-derive", features = [
     "plugin-entry",
 ] }
 serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+omni-led-sensors = { path = "../../omni-led-sensors", default-features = false }
+windows = { version = "0.101", features = ["Win32_System_IO"] }

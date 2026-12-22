@@ -19,10 +19,23 @@ Media expects following arguments
     Default: `2sec`.
   - `t`/`temperature-unit` - temperature unit ("C" | "Celsius" | "F" | "Fahrenheit")  
     Default: `Celsius`
-  
+
 ## Available information
 
 This plugin uses [all-smi](https://github.com/lablup/all-smi) to read system information.
+
+### Windows CPU temperature
+
+The Windows installer registers **OmniLED Sensors** as a service. Opening its named pipe starts the service
+on demand. It samples once per second and stops after the last client disconnects.
+
+Install the [.NET 10 Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) and
+[PawnIO](https://pawnio.eu/) to enable hardware readings. The plugin falls back to `all-smi` if the service reading is
+not available.
+
+> [!TIP]
+> To check out the OmniLED Sensors service error logs you can look in the Windows Event Viewer.
+> In Event Viewer, open **Windows Logs > Application** and filter by source `OmniLedSensors`.
 
 ## System Events
 
