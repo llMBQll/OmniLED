@@ -32,16 +32,12 @@ The SDK includes the runtime. PawnIO is only needed when reading sensors.
 sudo apt install \
           gcc \
           g++ \
-          libappindicator3-dev \
-          libdbus-1-dev \
-          libdrm-dev \
           librsvg2-dev \
           libfontconfig-dev \
           libgtk-3-dev \
           libpulse-dev \
           libudev-dev \
           libx11-dev \
-          libxdo-dev \
           pkg-config \
           protobuf-compiler
 ```

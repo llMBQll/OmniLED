@@ -40,9 +40,6 @@ resources = [
   { src = "target/release/weather.dll", target = "plugins/weather.dll" },
 ]
 
-[appimage]
-libs = [ "libayatana-appindicator3.so.1" ]
-
 [appimage.linuxdeploy-plugins]
 "gtk" = "https://raw.githubusercontent.com/tauri-apps/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh"
 
