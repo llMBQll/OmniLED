@@ -163,15 +163,14 @@ impl MediaImpl {
             Ok(properties) => (
                 properties
                     .Position()
-                    .and_then(|x| Ok(x.into()))
+                    .ok()
+                    .and_then(|x| x.try_into().ok())
                     .unwrap_or(DEFAULT_POSITION),
                 properties
                     .EndTime()
-                    .and_then(|x| match Duration::from(x) {
-                        Duration::ZERO => Ok(None),
-                        x => Ok(Some(x)),
-                    })
-                    .unwrap_or(None),
+                    .ok()
+                    .and_then(|x| Duration::try_from(x).ok())
+                    .filter(|duration| !duration.is_zero()),
             ),
             Err(err) => {
                 warn!("{err}");

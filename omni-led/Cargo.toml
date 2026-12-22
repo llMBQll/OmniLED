@@ -13,7 +13,7 @@ mlua = { version = "0.12", features = ["lua54", "vendored", "macros"] }
 omni-led-lib = { path = "../omni-led-lib" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.62", features = ["Win32_System_Console"] }
+windows = { version = "0.101", features = ["Win32_System_Console"] }
 
 [features]
 dev = ["omni-led-lib/dev"]

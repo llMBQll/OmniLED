@@ -38,11 +38,12 @@ impl GlobalSystemMedia {
             .unwrap();
         let sessions = manager.GetSessions().unwrap();
 
-        let sessions = HashMap::from_iter(
-            sessions
-                .into_iter()
-                .map(|session| (session.SourceAppUserModelId().unwrap().to_string(), session)),
-        );
+        let sessions = HashMap::from_iter(sessions.into_iter().map(|session| {
+            (
+                session.SourceAppUserModelId().unwrap().to_string_lossy(),
+                session,
+            )
+        }));
 
         for (_, session) in sessions.iter() {
             tx.send(Message::SessionAdded(session.clone()))
@@ -122,7 +123,10 @@ impl GlobalSystemMedia {
                     let incoming_sessions =
                         HashMap::<String, GlobalSystemMediaTransportControlsSession>::from_iter(
                             incoming_sessions.into_iter().map(|session| {
-                                (session.SourceAppUserModelId().unwrap().to_string(), session)
+                                (
+                                    session.SourceAppUserModelId().unwrap().to_string_lossy(),
+                                    session,
+                                )
                             }),
                         );
 
