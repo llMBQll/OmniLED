@@ -50,5 +50,9 @@ libs = [ "libayatana-appindicator3.so.1" ]
 background_app = true
 
 [wix]
-fragment_paths = ["target/release/sensors-service.wxs"]
+fragments = ['''
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?include ..\..\..\sensors-service.wxs?>
+</Wix>
+''']
 component_refs = ["OmniLedSensorsService"]

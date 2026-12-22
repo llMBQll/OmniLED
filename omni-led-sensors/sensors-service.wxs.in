@@ -3,7 +3,7 @@
   Installs omni-led-sensors as a demand-start Windows service running as LocalSystem.
   A service trigger starts it when a client opens \\.\pipe\@PIPE_NAME@.
 -->
-<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+<Include xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
     <!-- LocalSystem must load code only from a protected location, independent of INSTALLDIR. -->
     <DirectoryRef Id="ProgramFiles64Folder">
@@ -46,4 +46,4 @@
       <Custom Action="SetSensorsPipeTrigger" After="InstallServices">NOT REMOVE~="ALL"</Custom>
     </InstallExecuteSequence>
   </Fragment>
-</Wix>
+</Include>
