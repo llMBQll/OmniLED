@@ -6,6 +6,12 @@ You can find prebuilt binaries in the [releases](https://github.com/llMBQll/Omni
 Download the binry for your platform and install the application, then see
 [post installation steps](#post-installation-steps).
 
+> [!IMPORTANT]
+> On Windows to consistently read CPU temperatures the following runtime dependencies are required:
+>
+> - [.NET 10 Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)
+> - [PawnIO driver](https://pawnio.eu/)
+
 ## Build from source
 
 ### Install Dependencies
@@ -14,6 +20,11 @@ Download the binry for your platform and install the application, then see
 
 - [Rust](https://rustup.rs/)
 - [Cargo Packager](https://crates.io/crates/cargo-packager)
+
+#### Windows
+
+Install the [.NET 10 SDK (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) to build the sensor service.
+The SDK includes the runtime. PawnIO is only needed when reading sensors.
 
 #### Linux
 
@@ -59,7 +70,7 @@ To allow this program to access your device, it needs an entry in udev rules.
 
 1. Create udev rules entry.  
    `touch /etc/udev/rules.d/69-omni-led.rules`
-2. Using your favourite text editor add the following lines and adapt it for your device  
+2. Using your favourite text editor add the following lines and adapt it for your device
 
    ```text
    SUBSYSTEM=="usb", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="1618", MODE="0666", GROUP="plugdev"
