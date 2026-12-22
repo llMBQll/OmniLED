@@ -5,8 +5,9 @@
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
-    <DirectoryRef Id="INSTALLDIR">
-      <Directory Id="SensorsDir" Name="sensors" />
+    <!-- LocalSystem must load code only from a protected location, independent of INSTALLDIR. -->
+    <DirectoryRef Id="ProgramFiles64Folder">
+      <Directory Id="SensorsDir" Name="OmniLED Sensors" />
     </DirectoryRef>
   </Fragment>
 
