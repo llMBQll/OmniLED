@@ -9,6 +9,7 @@ const BACKOFF_TABLE: &[Duration] = &[
     Duration::from_millis(500),
     Duration::from_millis(1000),
     Duration::from_millis(2000),
+    Duration::from_millis(4000),
 ];
 
 pub struct UsbDeviceInfo {
@@ -31,9 +32,23 @@ pub struct UsbDevice<T: UsbDeviceHandle> {
     size: Size,
     transform: Option<Function>,
     layout: MemoryLayout,
-    handle: T,
+    settings: Value,
+    handle: Option<T>,
     error_count: usize,
     last_update: Instant,
+}
+
+impl<T: UsbDeviceHandle> UsbDevice<T> {
+    fn write_bytes(&mut self, lua: &Lua, bytes: &[u8]) -> mlua::Result<()> {
+        let handle = match &mut self.handle {
+            Some(handle) => handle,
+            None => {
+                let (handle, _) = T::init(lua, self.settings.clone())?;
+                self.handle.insert(handle)
+            }
+        };
+        handle.write_bytes(bytes)
+    }
 }
 
 impl<T: UsbDeviceHandle> Device for UsbDevice<T> {
@@ -47,14 +62,15 @@ impl<T: UsbDeviceHandle> Device for UsbDevice<T> {
     }
 
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
-        let (handle, info) = T::init(lua, settings)?;
+        let (handle, info) = T::init(lua, settings.clone())?;
 
         Ok(Self {
             name: info.name,
             size: info.size,
             transform: info.transform,
             layout: info.layout,
-            handle,
+            settings,
+            handle: Some(handle),
             error_count: 0,
             last_update: Instant::now(),
         })
@@ -64,7 +80,7 @@ impl<T: UsbDeviceHandle> Device for UsbDevice<T> {
         Ok(self.size)
     }
 
-    fn update(&mut self, _: &Lua, buffer: Buffer) -> mlua::Result<()> {
+    fn update(&mut self, lua: &Lua, buffer: Buffer) -> mlua::Result<()> {
         if self.error_count != 0 && self.last_update.elapsed() < BACKOFF_TABLE[self.error_count - 1]
         {
             return Ok(());
@@ -73,15 +89,16 @@ impl<T: UsbDeviceHandle> Device for UsbDevice<T> {
         let result = match &self.transform {
             Some(transform) => {
                 let bytes: Vec<u8> = transform.call(buffer)?;
-                self.handle.write_bytes(&bytes)
+                self.write_bytes(lua, &bytes)
             }
-            None => self.handle.write_bytes(buffer.bytes()),
+            None => self.write_bytes(lua, buffer.bytes()),
         };
         self.last_update = Instant::now();
 
         match result {
             Ok(()) => self.error_count = 0,
             Err(err) => {
+                self.handle = None;
                 let Some(&delay) = BACKOFF_TABLE.get(self.error_count) else {
                     error!(
                         "'{}' retried {} times but was not successful",

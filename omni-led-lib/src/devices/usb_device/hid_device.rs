@@ -19,7 +19,7 @@ impl UsbDeviceHandle for HidDeviceHandle {
         let product_id = settings.hid_settings.product_id;
         let interface = settings.hid_settings.interface;
 
-        let api = hidapi::HidApi::new().unwrap();
+        let api = hidapi::HidApi::new().map_err(mlua::Error::external)?;
         let device = api.device_list().find(|device| {
             device.vendor_id() == vendor_id
                 && device.product_id() == product_id

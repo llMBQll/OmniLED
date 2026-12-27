@@ -24,9 +24,11 @@ impl UsbDeviceHandle for RawUsbDeviceHandle {
         let vendor_id = settings.usb_settings.vendor_id;
         let product_id = settings.usb_settings.product_id;
 
-        let device = rusb::devices().unwrap().iter().find(|device| {
-            let desc = device.device_descriptor().unwrap();
-            desc.vendor_id() == vendor_id && desc.product_id() == product_id
+        let devices = rusb::devices().map_err(mlua::Error::external)?;
+        let device = devices.iter().find(|device| {
+            device
+                .device_descriptor()
+                .is_ok_and(|desc| desc.vendor_id() == vendor_id && desc.product_id() == product_id)
         });
 
         let device = match device {
@@ -47,21 +49,36 @@ impl UsbDeviceHandle for RawUsbDeviceHandle {
         let interface = settings.usb_settings.interface;
         let alternate_setting = settings.usb_settings.alternate_setting;
 
-        match handle.kernel_driver_active(interface) {
-            Ok(true) => handle.detach_kernel_driver(interface).unwrap(),
-            _ => {}
-        };
+        let mut detached = false;
+        if let Ok(true) = handle.kernel_driver_active(interface) {
+            handle
+                .detach_kernel_driver(interface)
+                .map_err(mlua::Error::external)?;
+            detached = true;
+        }
 
-        handle.claim_interface(interface).unwrap();
-        handle
-            .set_alternate_setting(interface, alternate_setting)
-            .unwrap();
+        if let Err(err) = handle.claim_interface(interface) {
+            if detached && let Err(err) = handle.attach_kernel_driver(interface) {
+                warn!(
+                    "Failed to reattach kernel driver for {}: {}",
+                    settings.name, err
+                );
+            }
+            return Err(mlua::Error::external(err));
+        }
 
         let handle = Self {
             name: settings.name.clone(),
             settings: settings.usb_settings,
             handle,
         };
+
+        // Do this after creating `RawUsbDeviceHandle` instance.
+        // It will run `RawUsbDeviceHandle::drop` on error and release USB resources.
+        handle
+            .handle
+            .set_alternate_setting(interface, alternate_setting)
+            .map_err(mlua::Error::external)?;
 
         let info = UsbDeviceInfo {
             name: settings.name,
