@@ -1063,6 +1063,13 @@ Enum variants marked with _implicit contruct_ can be used to implicitly construc
 > > `index: integer`
 > >
 > > USB control transfer index.
+>
+> > `timeout: Duration`
+> >
+> > _Optional_. Default: `Duration.from_millis(10)`
+> >
+> > USB write timeout. Must be between 1 and 4,294,967,295 milliseconds, inclusive.
+> > Fractional milliseconds are rounded down.
 
 ## Widgets
 

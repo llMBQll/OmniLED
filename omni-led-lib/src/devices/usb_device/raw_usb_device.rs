@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use crate::devices::device::{MemoryLayout, Settings, Size};
 use crate::devices::usb_device::usb_device::{UsbDeviceHandle, UsbDeviceInfo};
+use crate::script_handler::script_data_types::DurationWrapper;
 
 pub struct RawUsbDeviceHandle {
     name: String,
@@ -81,7 +82,7 @@ impl UsbDeviceHandle for RawUsbDeviceHandle {
                 self.settings.value,
                 self.settings.index,
                 bytes,
-                Duration::from_millis(10),
+                self.settings.timeout.0,
             )
             .map_err(mlua::Error::external)?;
 
@@ -136,6 +137,7 @@ impl Settings for RawUsbDeviceSettings {
 impl UserData for RawUsbDeviceSettings {}
 
 #[derive(FromLuaValue, Clone)]
+#[omni(validate = Self::validate)]
 pub struct RawUsbSettings {
     pub vendor_id: u16,
     pub product_id: u16,
@@ -145,6 +147,23 @@ pub struct RawUsbSettings {
     pub request: u8,
     pub value: u16,
     pub index: u16,
+    #[omni(default = DurationWrapper(Duration::from_millis(10)))]
+    pub timeout: DurationWrapper,
+}
+
+impl RawUsbSettings {
+    fn validate(&self) -> mlua::Result<()> {
+        const MIN: Duration = Duration::from_millis(1);
+        const MAX: Duration = Duration::from_millis(u32::MAX as u64);
+
+        if !(MIN..=MAX).contains(&self.timeout.0) {
+            return Err(mlua::Error::runtime(format!(
+                "RawUsbSettings.timeout must be between {:#?} and {:#?}, got {:#?}",
+                MIN, MAX, self.timeout.0
+            )));
+        }
+        Ok(())
+    }
 }
 
 impl UserData for RawUsbSettings {}
