@@ -125,3 +125,92 @@ impl<T: UsbDeviceHandle> Device for UsbDevice<T> {
         Ok(self.layout)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use mlua::{FromLua, Table};
+
+    use super::*;
+    use crate::create_table;
+    use crate::devices::usb_device::hid_device::HidDeviceSettings;
+
+    const SIZE: Size = Size {
+        width: 1,
+        height: 1,
+    };
+
+    struct TestHandle {
+        connected: bool,
+    }
+
+    impl UsbDeviceHandle for TestHandle {
+        type SettingsType = HidDeviceSettings; // unused but needed to satisfy the trait
+        const TYPE_NAME: &str = "TestDevice";
+
+        fn init(lua: &Lua, settings: Value) -> mlua::Result<(Self, UsbDeviceInfo)> {
+            let settings = Table::from_lua(settings, lua)?;
+            let connected = settings.get("connected")?;
+            let info = UsbDeviceInfo {
+                name: "Test".into(),
+                size: SIZE,
+                transform: None,
+                layout: MemoryLayout::BitPerPixel,
+            };
+            Ok((Self { connected }, info))
+        }
+
+        fn write_bytes(&self, _: &[u8]) -> mlua::Result<()> {
+            self.connected
+                .ok_or_else(|| mlua::Error::runtime("disconnected"))
+        }
+    }
+
+    fn buffer() -> Buffer {
+        Buffer::new(SIZE, MemoryLayout::BytePerPixel)
+    }
+
+    #[test]
+    fn reconnects_after_backoff() {
+        let lua = Lua::new();
+        let settings = create_table!(lua, { connected = false });
+        let mut device =
+            UsbDevice::<TestHandle>::init(&lua, Value::Table(settings.clone())).unwrap();
+        assert!(device.handle.is_some());
+
+        // Handle dropped
+        device.update(&lua, buffer()).unwrap();
+        assert!(device.handle.is_none());
+        assert_eq!(device.error_count, 1);
+
+        // Backoff delay did not pass yet
+        settings.set("connected", true).unwrap();
+        device.update(&lua, buffer()).unwrap();
+        assert!(device.handle.is_none());
+        assert_eq!(device.error_count, 1);
+
+        // Simulate passed time as if we called the function after the backoff delay
+        device.last_update = Instant::now() - BACKOFF_TABLE[0];
+        device.update(&lua, buffer()).unwrap();
+        assert!(device.handle.is_some());
+        assert_eq!(device.error_count, 0);
+    }
+
+    #[test]
+    fn returns_write_error_after_retries() {
+        let lua = Lua::new();
+        let settings = create_table!(lua, { connected = false });
+        let mut device = UsbDevice::<TestHandle>::init(&lua, Value::Table(settings)).unwrap();
+
+        for (i, &delay) in BACKOFF_TABLE.iter().enumerate() {
+            device.update(&lua, buffer()).unwrap();
+            assert_eq!(device.error_count, i + 1);
+
+            // Simulate passed time as if we called the function after the backoff delay
+            device.last_update = Instant::now() - delay;
+        }
+
+        let err = device.update(&lua, buffer()).unwrap_err();
+        let err = err.to_string();
+        assert!(err.contains("disconnected"), "Actual error: {}", err);
+    }
+}
