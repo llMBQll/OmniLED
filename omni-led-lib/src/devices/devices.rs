@@ -14,8 +14,9 @@ use crate::devices::device::{Device, Settings as DeviceSettings};
 use crate::devices::emulator::emulator::Emulator;
 use crate::devices::steelseries_engine::steelseries_engine_device::SteelSeriesEngineDevice;
 use crate::devices::usb_device;
-use crate::devices::usb_device::hid_device::HidDevice;
-use crate::devices::usb_device::raw_usb_device::RawUsbDevice;
+use crate::devices::usb_device::hid_device::HidDeviceHandle;
+use crate::devices::usb_device::raw_usb_device::RawUsbDeviceHandle;
+use crate::devices::usb_device::usb_device::UsbDevice;
 use crate::logging::logger::Log;
 use crate::sandbox_value;
 use crate::settings::settings::Settings;
@@ -96,8 +97,8 @@ impl Devices {
 
         let loaders = [
             Self::create_loader::<Emulator>(lua),
-            Self::create_loader::<HidDevice>(lua),
-            Self::create_loader::<RawUsbDevice>(lua),
+            Self::create_loader::<UsbDevice<HidDeviceHandle>>(lua),
+            Self::create_loader::<UsbDevice<RawUsbDeviceHandle>>(lua),
             Self::create_loader::<SteelSeriesEngineDevice>(lua),
         ];
 
@@ -109,11 +110,6 @@ impl Devices {
         (constructors, sandbox)
     }
 
-    fn get_type_name<T: Device>() -> String {
-        let type_name = std::any::type_name::<T>();
-        type_name.split("::").last().unwrap().to_string()
-    }
-
     fn create_loader<D: Device + 'static>(lua: &Lua) -> (String, Constructor, Function) {
         type SettingsType<D> = <D as Device>::SettingsType;
 
@@ -121,7 +117,7 @@ impl Devices {
             let mut device = Box::new(D::init(lua, settings)?);
 
             if log_enabled!(log::Level::Debug) {
-                let type_name = Self::get_type_name::<D>().to_case(Case::Snake);
+                let type_name = D::type_name().to_case(Case::Snake);
                 let device_name = device.name(lua).unwrap();
                 debug!("Loaded {} '{}'", type_name, device_name);
             }
@@ -129,7 +125,7 @@ impl Devices {
             Ok(device)
         };
 
-        let type_name = Self::get_type_name::<D>().to_case(Case::Snake);
+        let type_name = D::type_name().to_case(Case::Snake);
         let function_name = type_name.clone();
         let loader = lua
             .create_function(move |lua, settings: Value| {

@@ -4,40 +4,20 @@ use omni_led_derive::FromLuaValue;
 use rusb::{DeviceHandle, GlobalContext};
 use std::time::Duration;
 
-use crate::devices::device::{Device, MemoryLayout, Settings, Size};
-use crate::renderer::buffer::Buffer;
+use crate::devices::device::{MemoryLayout, Settings, Size};
+use crate::devices::usb_device::usb_device::{UsbDeviceHandle, UsbDeviceInfo};
 
-pub struct RawUsbDevice {
+pub struct RawUsbDeviceHandle {
     name: String,
-    size: Size,
     settings: RawUsbSettings,
-    transform: Option<Function>,
     handle: DeviceHandle<GlobalContext>,
-    layout: MemoryLayout,
 }
 
-impl RawUsbDevice {
-    fn write_bytes(&self, bytes: &[u8]) {
-        self.handle
-            .write_control(
-                self.settings.request_type,
-                self.settings.request,
-                self.settings.value,
-                self.settings.index,
-                bytes,
-                Duration::from_millis(10),
-            )
-            .unwrap();
-    }
-}
+impl UsbDeviceHandle for RawUsbDeviceHandle {
+    type SettingsType = RawUsbDeviceSettings;
+    const TYPE_NAME: &str = "RawUsbDevice";
 
-impl Device for RawUsbDevice {
-    type SettingsType
-        = RawUsbDeviceSettings
-    where
-        Self: Sized;
-
-    fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
+    fn init(lua: &Lua, settings: Value) -> mlua::Result<(Self, UsbDeviceInfo)> {
         let settings = RawUsbDeviceSettings::from_lua(settings, lua)?;
 
         let vendor_id = settings.usb_settings.vendor_id;
@@ -76,42 +56,46 @@ impl Device for RawUsbDevice {
             .set_alternate_setting(interface, alternate_setting)
             .unwrap();
 
-        Ok(Self {
-            name: settings.name,
-            size: settings.screen_size,
-            settings: settings.usb_settings.clone(),
-            transform: settings.transform,
+        let handle = Self {
+            name: settings.name.clone(),
+            settings: settings.usb_settings,
             handle,
-            layout: settings.memory_layout,
-        })
-    }
-
-    fn size(&mut self, _: &Lua) -> mlua::Result<Size> {
-        Ok(self.size)
-    }
-
-    fn update(&mut self, _: &Lua, buffer: Buffer) -> mlua::Result<()> {
-        match &self.transform {
-            Some(transform) => {
-                let bytes: Vec<u8> = transform.call(buffer)?;
-                self.write_bytes(bytes.as_slice())
-            }
-            None => self.write_bytes(buffer.bytes()),
         };
 
-        Ok(())
+        let info = UsbDeviceInfo {
+            name: settings.name,
+            size: settings.screen_size,
+            transform: settings.transform,
+            layout: settings.memory_layout,
+        };
+
+        Ok((handle, info))
     }
 
-    fn name(&mut self, _: &Lua) -> mlua::Result<String> {
-        Ok(self.name.clone())
-    }
+    fn write_bytes(&self, bytes: &[u8]) -> mlua::Result<()> {
+        let written = self
+            .handle
+            .write_control(
+                self.settings.request_type,
+                self.settings.request,
+                self.settings.value,
+                self.settings.index,
+                bytes,
+                Duration::from_millis(10),
+            )
+            .map_err(mlua::Error::external)?;
 
-    fn memory_layout(&mut self, _lua: &Lua) -> mlua::Result<MemoryLayout> {
-        Ok(self.layout)
+        (written == bytes.len()).ok_or_else(|| {
+            mlua::Error::runtime(format!(
+                "Written {} bytes to the USB device, expected {}",
+                written,
+                bytes.len()
+            ))
+        })
     }
 }
 
-impl Drop for RawUsbDevice {
+impl Drop for RawUsbDeviceHandle {
     fn drop(&mut self) {
         let interface = self.settings.interface;
 

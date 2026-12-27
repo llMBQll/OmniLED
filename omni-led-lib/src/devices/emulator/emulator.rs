@@ -16,6 +16,10 @@ impl Device for Emulator {
     where
         Self: Sized;
 
+    fn type_name() -> &'static str {
+        "Emulator"
+    }
+
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
         let settings = EmulatorSettings::from_lua(settings, lua)?;
         Ok(Self {

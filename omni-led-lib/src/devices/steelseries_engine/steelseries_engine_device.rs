@@ -18,6 +18,10 @@ impl Device for SteelSeriesEngineDevice {
     where
         Self: Sized;
 
+    fn type_name() -> &'static str {
+        "SteelSeriesEngineDevice"
+    }
+
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
         let settings = SteelSeriesEngineDeviceSettings::from_lua(settings, lua)?;
         let screen_size = settings.screen_size;

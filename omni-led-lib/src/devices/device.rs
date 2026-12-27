@@ -8,6 +8,10 @@ pub trait Device {
     where
         Self: Sized;
 
+    fn type_name() -> &'static str
+    where
+        Self: Sized;
+
     fn init(lua: &Lua, settings: Value) -> mlua::Result<Self>
     where
         Self: Sized;
