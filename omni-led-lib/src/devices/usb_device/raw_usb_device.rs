@@ -4,43 +4,31 @@ use omni_led_derive::FromLuaValue;
 use rusb::{DeviceHandle, GlobalContext};
 use std::time::Duration;
 
-use crate::devices::device::{Device, MemoryLayout, Settings, Size};
-use crate::renderer::buffer::Buffer;
+use crate::devices::device::{MemoryLayout, Settings, Size};
+use crate::devices::usb_device::usb_device::{UsbDeviceHandle, UsbDeviceInfo};
+use crate::script_handler::script_data_types::DurationWrapper;
 
-pub struct RawUsbDevice {
+pub struct RawUsbDeviceHandle {
     name: String,
-    size: Size,
     settings: RawUsbSettings,
-    transform: Option<Function>,
     handle: DeviceHandle<GlobalContext>,
-    layout: MemoryLayout,
 }
 
-impl RawUsbDevice {
-    fn write_bytes(&self, bytes: &[u8]) {
-        self.handle
-            .write_control(
-                self.settings.request_type,
-                self.settings.request,
-                self.settings.value,
-                self.settings.index,
-                bytes,
-                Duration::from_millis(10),
-            )
-            .unwrap();
-    }
-}
+impl UsbDeviceHandle for RawUsbDeviceHandle {
+    type SettingsType = RawUsbDeviceSettings;
+    const TYPE_NAME: &str = "RawUsbDevice";
 
-impl Device for RawUsbDevice {
-    fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
+    fn init(lua: &Lua, settings: Value) -> mlua::Result<(Self, UsbDeviceInfo)> {
         let settings = RawUsbDeviceSettings::from_lua(settings, lua)?;
 
         let vendor_id = settings.usb_settings.vendor_id;
         let product_id = settings.usb_settings.product_id;
 
-        let device = rusb::devices().unwrap().iter().find(|device| {
-            let desc = device.device_descriptor().unwrap();
-            desc.vendor_id() == vendor_id && desc.product_id() == product_id
+        let devices = rusb::devices().map_err(mlua::Error::external)?;
+        let device = devices.iter().find(|device| {
+            device
+                .device_descriptor()
+                .is_ok_and(|desc| desc.vendor_id() == vendor_id && desc.product_id() == product_id)
         });
 
         let device = match device {
@@ -61,52 +49,71 @@ impl Device for RawUsbDevice {
         let interface = settings.usb_settings.interface;
         let alternate_setting = settings.usb_settings.alternate_setting;
 
-        match handle.kernel_driver_active(interface) {
-            Ok(true) => handle.detach_kernel_driver(interface).unwrap(),
-            _ => {}
+        let mut detached = false;
+        if let Ok(true) = handle.kernel_driver_active(interface) {
+            handle
+                .detach_kernel_driver(interface)
+                .map_err(mlua::Error::external)?;
+            detached = true;
+        }
+
+        if let Err(err) = handle.claim_interface(interface) {
+            if detached && let Err(err) = handle.attach_kernel_driver(interface) {
+                warn!(
+                    "Failed to reattach kernel driver for {}: {}",
+                    settings.name, err
+                );
+            }
+            return Err(mlua::Error::external(err));
+        }
+
+        let handle = Self {
+            name: settings.name.clone(),
+            settings: settings.usb_settings,
+            handle,
         };
 
-        handle.claim_interface(interface).unwrap();
+        // Do this after creating `RawUsbDeviceHandle` instance.
+        // It will run `RawUsbDeviceHandle::drop` on error and release USB resources.
         handle
+            .handle
             .set_alternate_setting(interface, alternate_setting)
-            .unwrap();
+            .map_err(mlua::Error::external)?;
 
-        Ok(Self {
+        let info = UsbDeviceInfo {
             name: settings.name,
             size: settings.screen_size,
-            settings: settings.usb_settings.clone(),
             transform: settings.transform,
-            handle,
             layout: settings.memory_layout,
-        })
-    }
-
-    fn size(&mut self, _: &Lua) -> mlua::Result<Size> {
-        Ok(self.size)
-    }
-
-    fn update(&mut self, _: &Lua, buffer: Buffer) -> mlua::Result<()> {
-        match &self.transform {
-            Some(transform) => {
-                let bytes: Vec<u8> = transform.call(buffer)?;
-                self.write_bytes(bytes.as_slice())
-            }
-            None => self.write_bytes(buffer.bytes()),
         };
 
-        Ok(())
+        Ok((handle, info))
     }
 
-    fn name(&mut self, _: &Lua) -> mlua::Result<String> {
-        Ok(self.name.clone())
-    }
+    fn write_bytes(&self, bytes: &[u8]) -> mlua::Result<()> {
+        let written = self
+            .handle
+            .write_control(
+                self.settings.request_type,
+                self.settings.request,
+                self.settings.value,
+                self.settings.index,
+                bytes,
+                self.settings.timeout.0,
+            )
+            .map_err(mlua::Error::external)?;
 
-    fn memory_layout(&mut self, _lua: &Lua) -> mlua::Result<MemoryLayout> {
-        Ok(self.layout)
+        (written == bytes.len()).ok_or_else(|| {
+            mlua::Error::runtime(format!(
+                "Written {} bytes to the USB device, expected {}",
+                written,
+                bytes.len()
+            ))
+        })
     }
 }
 
-impl Drop for RawUsbDevice {
+impl Drop for RawUsbDeviceHandle {
     fn drop(&mut self) {
         let interface = self.settings.interface;
 
@@ -139,8 +146,6 @@ pub struct RawUsbDeviceSettings {
 }
 
 impl Settings for RawUsbDeviceSettings {
-    type DeviceType = RawUsbDevice;
-
     fn name(&self) -> String {
         self.name.clone()
     }
@@ -149,6 +154,7 @@ impl Settings for RawUsbDeviceSettings {
 impl UserData for RawUsbDeviceSettings {}
 
 #[derive(FromLuaValue, Clone)]
+#[omni(validate = Self::validate)]
 pub struct RawUsbSettings {
     pub vendor_id: u16,
     pub product_id: u16,
@@ -158,6 +164,23 @@ pub struct RawUsbSettings {
     pub request: u8,
     pub value: u16,
     pub index: u16,
+    #[omni(default = DurationWrapper(Duration::from_millis(10)))]
+    pub timeout: DurationWrapper,
+}
+
+impl RawUsbSettings {
+    fn validate(&self) -> mlua::Result<()> {
+        const MIN: Duration = Duration::from_millis(1);
+        const MAX: Duration = Duration::from_millis(u32::MAX as u64);
+
+        if !(MIN..=MAX).contains(&self.timeout.0) {
+            return Err(mlua::Error::runtime(format!(
+                "RawUsbSettings.timeout must be between {:#?} and {:#?}, got {:#?}",
+                MIN, MAX, self.timeout.0
+            )));
+        }
+        Ok(())
+    }
 }
 
 impl UserData for RawUsbSettings {}

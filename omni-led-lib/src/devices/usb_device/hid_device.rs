@@ -1,32 +1,25 @@
 use mlua::{FromLua, Function, Lua, UserData, Value};
 use omni_led_derive::FromLuaValue;
 
-use crate::devices::device::{Device, MemoryLayout, Settings, Size};
-use crate::renderer::buffer::Buffer;
+use crate::devices::device::{MemoryLayout, Settings, Size};
+use crate::devices::usb_device::usb_device::{UsbDeviceHandle, UsbDeviceInfo};
 
-pub struct HidDevice {
-    name: String,
-    size: Size,
+pub struct HidDeviceHandle {
     handle: hidapi::HidDevice,
-    transform: Option<Function>,
-    layout: MemoryLayout,
 }
 
-impl HidDevice {
-    fn write_bytes(&self, bytes: &[u8]) {
-        self.handle.send_feature_report(bytes).unwrap();
-    }
-}
+impl UsbDeviceHandle for HidDeviceHandle {
+    type SettingsType = HidDeviceSettings;
+    const TYPE_NAME: &str = "HidDevice";
 
-impl Device for HidDevice {
-    fn init(lua: &Lua, settings: Value) -> mlua::Result<Self> {
+    fn init(lua: &Lua, settings: Value) -> mlua::Result<(Self, UsbDeviceInfo)> {
         let settings = HidDeviceSettings::from_lua(settings, lua)?;
 
         let vendor_id = settings.hid_settings.vendor_id;
         let product_id = settings.hid_settings.product_id;
         let interface = settings.hid_settings.interface;
 
-        let api = hidapi::HidApi::new().unwrap();
+        let api = hidapi::HidApi::new().map_err(mlua::Error::external)?;
         let device = api.device_list().find(|device| {
             device.vendor_id() == vendor_id
                 && device.product_id() == product_id
@@ -44,39 +37,26 @@ impl Device for HidDevice {
         };
 
         let handle = device.open_device(&api).map_err(mlua::Error::external)?;
+        let handle = Self { handle };
 
-        Ok(Self {
+        let info = UsbDeviceInfo {
             name: settings.name,
             size: settings.screen_size,
             transform: settings.transform,
-            handle,
             layout: settings.memory_layout,
-        })
-    }
-
-    fn size(&mut self, _: &Lua) -> mlua::Result<Size> {
-        Ok(self.size)
-    }
-
-    fn update(&mut self, _: &Lua, buffer: Buffer) -> mlua::Result<()> {
-        match &self.transform {
-            Some(transform) => {
-                let mut bytes: Vec<u8> = transform.call(buffer)?;
-                bytes.insert(0, 0x00);
-                self.write_bytes(bytes.as_slice())
-            }
-            None => self.write_bytes(buffer.bytes()),
         };
 
-        Ok(())
+        Ok((handle, info))
     }
 
-    fn name(&mut self, _: &Lua) -> mlua::Result<String> {
-        Ok(self.name.clone())
-    }
+    fn write_bytes(&self, bytes: &[u8]) -> mlua::Result<()> {
+        let mut buffer = Vec::with_capacity(bytes.len() + 1);
+        buffer.push(0x00);
+        buffer.extend_from_slice(bytes);
 
-    fn memory_layout(&mut self, _lua: &Lua) -> mlua::Result<MemoryLayout> {
-        Ok(self.layout)
+        self.handle
+            .send_feature_report(&buffer)
+            .map_err(mlua::Error::external)
     }
 }
 
@@ -90,8 +70,6 @@ pub struct HidDeviceSettings {
 }
 
 impl Settings for HidDeviceSettings {
-    type DeviceType = HidDevice;
-
     fn name(&self) -> String {
         self.name.clone()
     }
