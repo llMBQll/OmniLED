@@ -1,5 +1,9 @@
 # OmniLED
 
+[![CI](https://img.shields.io/github/actions/workflow/status/llMBQll/OmniLED/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/llMBQll/OmniLED/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/llMBQll/OmniLED?style=for-the-badge&logo=github)](https://github.com/llMBQll/OmniLED/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/llMBQll/OmniLED/total?style=for-the-badge&color=8957e5)](https://github.com/llMBQll/OmniLED/releases)
+
 Control OLED screen on SteelSeries and other devices. Works on macOS, Windows, and Linux.
 Lua scripting engine and plugin system enable in-depth customization, to make the device truly yours.
 
