@@ -73,9 +73,6 @@ struct Images {
 #[derive(Parser, Debug)]
 #[command(author, version, about)]
 struct Options {
-    #[clap(short, long)]
-    address: String,
-
     #[clap(short = 'i', long = "image", action = ArgAction::Append, value_parser = parse_options)]
     images: Vec<ImageOptions>,
 }
