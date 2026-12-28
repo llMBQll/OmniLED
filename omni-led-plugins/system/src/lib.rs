@@ -16,10 +16,8 @@ mod gpu;
 mod mem;
 mod util;
 
-#[plugin_entry]
-pub fn omni_led_run(plugin: Plugin, args: Vec<&str>) {
-    let options = Options::parse_from(args);
-
+#[plugin_entry(parse_options)]
+pub fn omni_led_run(plugin: Plugin, options: Options) {
     let temperature_unit: TemperatureUnit = options.temperature_unit.into();
 
     #[cfg(target_os = "windows")]

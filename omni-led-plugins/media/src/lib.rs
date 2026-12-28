@@ -1,4 +1,3 @@
-use clap::Parser;
 use log::info;
 use omni_led_api::plugin::Plugin;
 use omni_led_derive::plugin_entry;
@@ -13,10 +12,8 @@ use crate::media::session_data::SessionData;
 
 mod media;
 
-#[plugin_entry]
-pub async fn omni_led_run(plugin: Plugin, args: Vec<&str>) {
-    let options = Options::parse_from(args);
-
+#[plugin_entry(parse_options)]
+pub async fn omni_led_run(plugin: Plugin, options: Options) {
     let (tx, mut rx): (Sender<Data>, Receiver<Data>) = mpsc::channel(256);
 
     let mut map: HashMap<String, String> = HashMap::from_iter(options.map.into_iter());
