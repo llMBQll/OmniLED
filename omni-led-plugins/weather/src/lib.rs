@@ -12,10 +12,8 @@ use ureq::Agent;
 
 mod weather_api;
 
-#[plugin_entry]
-pub fn omni_led_run(plugin: Plugin, args: Vec<&str>) {
-    let options = Options::parse_from(args);
-
+#[plugin_entry(parse_options)]
+pub fn omni_led_run(plugin: Plugin, options: Options) {
     debug!("{:?}", options);
 
     load_and_send_images(&plugin);

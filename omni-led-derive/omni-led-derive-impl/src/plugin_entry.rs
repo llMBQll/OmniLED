@@ -2,14 +2,41 @@ use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use syn::{Ident, ItemFn};
 
-pub fn expand_plugin_entry_attr(_attr: TokenStream, item: TokenStream) -> TokenStream {
+syn::custom_keyword!(parse_options);
+
+pub fn expand_plugin_entry_attr(attr: TokenStream, item: TokenStream) -> TokenStream {
     let mut inner: ItemFn = syn::parse2(item).unwrap();
+
+    let parse_args = if attr.is_empty() {
+        quote! { args.collect() }
+    } else {
+        if let Err(err) = syn::parse2::<parse_options>(attr) {
+            return err.into_compile_error();
+        }
+        quote! {
+            match ::clap::Parser::try_parse_from(args) {
+                Ok(options) => options,
+                Err(err) => {
+                    _ = err.print();
+
+                    if err.use_stderr() {
+                        ::log::error!("{}", err);
+                        return omni_led_api::c_api::MBQ_OMNI_LED_EXIT_ERROR as ::std::ffi::c_int;
+                    }
+
+                    ::log::info!("{}", err);
+                    return omni_led_api::c_api::MBQ_OMNI_LED_EXIT_OK as ::std::ffi::c_int;
+                }
+            }
+        }
+    };
 
     let fn_name = inner.sig.ident.clone();
     let is_async = inner.sig.asyncness.is_some();
 
     let inner_name = Ident::new(&format!("__rust_{}", fn_name), Span::call_site());
     inner.sig.ident = inner_name.clone();
+    inner.vis = syn::Visibility::Inherited;
 
     let call_inner = if is_async {
         quote! {
@@ -45,10 +72,11 @@ pub fn expand_plugin_entry_attr(_attr: TokenStream, item: TokenStream) -> TokenS
                         ::std::ffi::CStr::from_ptr(*arg)
                             .to_str()
                             .expect("Invalid UTF-8")
-                    })
-                    .collect();
+                    });
+                let args = #parse_args;
 
-                #call_inner
+                #call_inner;
+                omni_led_api::c_api::MBQ_OMNI_LED_EXIT_OK as ::std::ffi::c_int
             });
 
             omni_led_api::rust_api::__panic_handler(result)

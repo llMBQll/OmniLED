@@ -7,10 +7,8 @@ use omni_led_derive::plugin_entry;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-#[plugin_entry]
-pub fn omni_led_run(plugin: Plugin, args: Vec<&str>) {
-    let options = Options::parse_from(args);
-
+#[plugin_entry(parse_options)]
+pub fn omni_led_run(plugin: Plugin, options: Options) {
     // TODO verify that all image names are unique
 
     let images = load_images(options.images);

@@ -42,9 +42,9 @@ impl OmniLedApi {
     }
 }
 
-pub fn __panic_handler(result: std::thread::Result<()>) -> c_int {
+pub fn __panic_handler(result: std::thread::Result<c_int>) -> c_int {
     match result {
-        Ok(_) => c_api::MBQ_OMNI_LED_EXIT_OK as c_int,
+        Ok(code) => code,
         Err(_) => {
             error!("Unhandled panic");
             c_api::MBQ_OMNI_LED_EXIT_ERROR as c_int
